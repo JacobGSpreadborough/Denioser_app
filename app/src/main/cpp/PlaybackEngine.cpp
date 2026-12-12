@@ -21,26 +21,31 @@ DenoiseState *st;
 int32_t recordingDeviceID = oboe::kUnspecified;
 int32_t playbackDeviceID = oboe::kUnspecified;
 
+bool noiseReductionEnabled = true;
+
 class RecorderCallback: public oboe::AudioStreamDataCallback {
 public:
     oboe::DataCallbackResult onAudioReady( oboe::AudioStream *oboeStream, void *audioData, int32_t numFrames) override {
-        auto* floatSamples = (float*)audioData;
-        for(int i=0;i<numFrames;i++) {
-            floatSamples[i] *= 32768;
+
+        if(noiseReductionEnabled) {
+            auto *floatSamples = (float *) audioData;
+            for (int i = 0; i < numFrames; i++) {
+                floatSamples[i] *= 32768;
+            }
+            rnnoise_process_frame(st, (float *) audioData, (float *) audioData);
+            for (int i = 0; i < numFrames; i++) {
+                floatSamples[i] /= 32768;
+            }
         }
 
-        rnnoise_process_frame(st, (float*)audioData, (float*)audioData);
-        for(int i=0;i<numFrames;i++) {
-            floatSamples[i] /= 32768;
-        }
-        int32_t result = gCircularBuffer->write(floatSamples, numFrames);
+        int32_t result = gCircularBuffer->write(audioData, numFrames);
         if(result != WINDOW_SIZE) {
-            __android_log_print(ANDROID_LOG_WARN,
-                                "Bad Window Size",
-                                "Frames Written: %d",
-                                result);
+            __android_log_print(ANDROID_LOG_INFO,
+                                "Recorder Callback",
+                                "Frames received: %d Frames Written: %d",
+                                numFrames, result);
         }
-        gCircularBuffer->setWriteCounter(gCircularBuffer->getWriteCounter() + WINDOW_SIZE);
+        //gCircularBuffer->setWriteCounter(gCircularBuffer->getWriteCounter() + WINDOW_SIZE);
 
         return oboe::DataCallbackResult::Continue;
     }
@@ -49,15 +54,15 @@ public:
 class PlaybackCallback: public oboe::AudioStreamDataCallback {
     oboe::DataCallbackResult onAudioReady(oboe::AudioStream *oboeStream, void *audioData, int32_t numFrames) override {
         // read from buffer into output stream
-        // numFrames should always be 480
         int32_t result = gCircularBuffer->readNow(audioData, numFrames);
         if(result != WINDOW_SIZE) {
-            __android_log_print(ANDROID_LOG_WARN,
-                                "Bad Window Size",
-                                "Frames read: %d",
+            __android_log_print(ANDROID_LOG_INFO,
+                                "Playback Callback",
+                                "Frames delivered: %d Frames written: %d",
+                                numFrames,
                                 result);
         }
-        gCircularBuffer->setReadCounter(gCircularBuffer->getReadCounter() + 480);
+        //gCircularBuffer->setReadCounter(gCircularBuffer->getReadCounter() + 480);
 
         return oboe::DataCallbackResult::Continue;
     }
@@ -69,8 +74,11 @@ public:
     int32_t startPlayback() {
         std::lock_guard<std::mutex> lock(playerLock);
         AudioStreamBuilder outputBuilder;
-        Result result = outputBuilder.setSharingMode(SharingMode::Exclusive)
-                //->setPerformanceMode(PerformanceMode::LowLatency)
+        Result result = outputBuilder.setSharingMode(SharingMode::Shared)
+                ->setPerformanceMode(PerformanceMode::LowLatency)
+                ->setContentType(oboe::ContentType::Speech)
+                ->setUsage(oboe::Usage::VoiceCommunication)
+                ->setInputPreset(oboe::InputPreset::VoiceCommunication)
                 ->setChannelCount(1)
                 ->setSampleRate(SAMPLE_RATE)
                 ->setSampleRateConversionQuality(SampleRateConversionQuality::High)
@@ -103,8 +111,11 @@ public:
     int32_t startRecorder() {
         std::lock_guard<std::mutex> lock(recorderLock);
         AudioStreamBuilder inputBuilder;
-        Result result = inputBuilder.setSharingMode(SharingMode::Exclusive)
-                //->setPerformanceMode(PerformanceMode::LowLatency)
+        Result result = inputBuilder.setSharingMode(SharingMode::Shared)
+                ->setPerformanceMode(PerformanceMode::LowLatency)
+                ->setContentType(oboe::ContentType::Speech)
+                ->setUsage(oboe::Usage::VoiceCommunication)
+                ->setInputPreset(oboe::InputPreset::VoiceCommunication)
                 ->setChannelCount(1)
                 ->setSampleRate(SAMPLE_RATE)
                 ->setSampleRateConversionQuality(SampleRateConversionQuality::High)
@@ -163,13 +174,8 @@ Java_com_example_denoiser_MainActivity_stopPlayback(JNIEnv *env, jobject thiz) {
 }
 extern "C"
 JNIEXPORT jobject JNICALL
-Java_com_example_denoiser_MainActivity_setRecordingDeviceID(JNIEnv *env, jobject thiz, jint id) {
-    recordingDeviceID = id;
-    return nullptr;
-}
-extern "C"
-JNIEXPORT jobject JNICALL
-Java_com_example_denoiser_MainActivity_setPlaybackDeviceID(JNIEnv *env, jobject thiz, jint id) {
-    playbackDeviceID = id;
+Java_com_example_denoiser_MainActivity_setNoiseReductionEnabled(JNIEnv *env, jobject thiz,
+                                                                jboolean enabled) {
+    noiseReductionEnabled = enabled;
     return nullptr;
 }

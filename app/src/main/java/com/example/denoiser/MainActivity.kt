@@ -34,6 +34,8 @@ class MainActivity : AppCompatActivity() {
         stopButton.setEnabled(false)
 
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+
         // get list of bluetooth devices and select first one that is a Sco or BLE headset
         val btDevices = audioManager.availableCommunicationDevices
         for(device in btDevices) {
@@ -47,8 +49,8 @@ class MainActivity : AppCompatActivity() {
         if(result) {
             Log.d("Bluetooth Status", "Connected to ${btDevice.productName}")
 
-            setPlaybackDeviceID(btDevice.id)
-            setRecordingDeviceID(btDevice.id)
+            //setPlaybackDeviceID(btDevice.id)
+            //setRecordingDeviceID(btDevice.id)
 
             startButton.setEnabled(true)
         }
@@ -57,8 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     external fun startPlayback(): Void
     external fun stopPlayback(): Void
-    external fun setPlaybackDeviceID(id: Int): Void
-    external fun setRecordingDeviceID(id: Int): Void
+    external fun setNoiseReductionEnabled(enabled: Boolean): Void
 
     val permissions = arrayOf(
         Manifest.permission.RECORD_AUDIO,
@@ -98,7 +99,6 @@ class MainActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        startPlayback()
     }
 
     companion object {
