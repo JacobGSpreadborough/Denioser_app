@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Denoiser</string>
+    <string name="start_playback">Start Playback</string>
+    <string name="stop_playback">Stop Playback</string>
+    <string name="auto_select">Auto Select</string>
+    <string name="recording_device">Recording Device</string>
+    <string name="playback_device">Playback Device</string>
+</resources>
