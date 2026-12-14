@@ -11,6 +11,7 @@ android {
     defaultConfig {
 
         ndk {
+            //noinspection ChromeOsAbiSupport
             abiFilters += listOf("arm64-v8a")
         }
 
@@ -20,7 +21,7 @@ android {
             }
         }
         applicationId = "com.example.denoiser"
-        minSdk = 35
+        minSdk = 36
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

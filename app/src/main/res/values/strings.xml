@@ -5,4 +5,6 @@
     <string name="auto_select">Auto Select</string>
     <string name="recording_device">Recording Device</string>
     <string name="playback_device">Playback Device</string>
+    <string name="l">L</string>
+    <string name="r">R</string>
 </resources>

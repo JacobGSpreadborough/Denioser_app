@@ -26,6 +26,8 @@ int32_t recordingDeviceID = oboe::kUnspecified;
 int32_t playbackDeviceID = oboe::kUnspecified;
 int recorderChannelCount = 2;
 int playbackChannelCount = 1;
+float leftLevel = 1;
+float rightLevel = 1;
 
 class RecorderCallback: public oboe::AudioStreamDataCallback {
 public:
@@ -35,8 +37,8 @@ public:
         auto* floatSamples = (float*)audioData;
         if(recorderChannelCount == 2) {
             for (int i = 0; i < numFrames; i++) {
-                floatSamplesL[i] = floatSamples[i * 2] * 32768;
-                floatSamplesR[i] = floatSamples[i * 2 + 1] * 32768;
+                floatSamplesL[i] = floatSamples[i * 2] * 32768 * leftLevel;
+                floatSamplesR[i] = floatSamples[i * 2 + 1] * 32768 * rightLevel;
             }
 
             rnnoise_process_frame(stL, floatSamplesL, floatSamplesL);
@@ -223,6 +225,14 @@ Java_com_example_denoiser_MainActivity_stopPlayback(JNIEnv *env, jobject thiz) {
     engine.stopRecorder();
     rnnoise_destroy(stL);
     rnnoise_destroy(stR);
+    return nullptr;
+}
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_com_example_denoiser_MainActivity_setPlaybackBalance(JNIEnv *env, jobject thiz,
+                                                          jfloat balance) {
+    if(balance < 0) rightLevel = 1 + balance;
+    if(balance > 0) leftLevel = 1 - balance;
     return nullptr;
 }
 extern "C"

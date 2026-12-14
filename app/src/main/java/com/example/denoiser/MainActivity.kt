@@ -1,18 +1,14 @@
 package com.example.denoiser
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.AdapterView
 import android.widget.Button
-import android.widget.SeekBar
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import com.example.denoiser.databinding.ActivityMainBinding
@@ -20,12 +16,11 @@ import com.google.android.material.slider.Slider
 
 
 class MainActivity : AppCompatActivity() {
-
-    private lateinit var audioManager: AudioManager
     private lateinit var binding: ActivityMainBinding
 
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
+    private lateinit var balanceSlider: Slider
     private lateinit var recordingDeviceSpinner: AudioDeviceSpinner
     private lateinit var playbackDeviceSpinner: AudioDeviceSpinner
 
@@ -42,6 +37,12 @@ class MainActivity : AppCompatActivity() {
         startButton.setEnabled(false)
         stopButton = findViewById(R.id.stop_button)
         stopButton.setEnabled(false)
+
+        balanceSlider = findViewById(R.id.balance_slider)
+
+        balanceSlider.addOnChangeListener { slider, f, bool ->
+            setPlaybackBalance(f)
+        }
 
 
         recordingDeviceSpinner = findViewById(R.id.recording_devices_spinner)
@@ -85,7 +86,7 @@ class MainActivity : AppCompatActivity() {
 
     external fun startPlayback(): Void
     external fun stopPlayback(): Void
-
+    external fun setPlaybackBalance(balance: Float): Void
     external fun setRecordingDeviceID(id: Int, channelCount: Int): Void
 
     external fun setPlaybackDeviceID(id: Int, channelCount: Int): Void
